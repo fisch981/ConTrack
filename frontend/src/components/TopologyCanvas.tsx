@@ -22,7 +22,6 @@ import type {
   SelectedItem,
   TopologySnapshot,
 } from '../types/topology';
-import { exportTopologySvg } from '../utils/exportGraph';
 import { collapseInternetTargets } from '../utils/groupInternet';
 import { buildFlowGraph, createEmptyLayoutCache } from '../utils/layout';
 import { LayoutStabilityTracker } from '../utils/stability';
@@ -65,7 +64,6 @@ interface TopologyCanvasProps {
   searchQuery: string;
   groupInternet: boolean;
   layoutVersion: number;
-  exportSvgTrigger?: number;
   focusSelection?: { ids: string[]; version: number } | null;
 }
 
@@ -88,7 +86,6 @@ export function TopologyCanvas({
   searchQuery,
   groupInternet,
   layoutVersion,
-  exportSvgTrigger = 0,
   focusSelection,
 }: TopologyCanvasProps) {
   const userDraggedPositions = useRef<Map<string, XYPosition>>(new Map());
@@ -125,13 +122,6 @@ export function TopologyCanvas({
       setFocusSingleNode(false);
     }
   }, [selectedNodeIds]);
-
-  useEffect(() => {
-    if (exportSvgTrigger > 0) {
-      exportTopologySvg(nodes, edges);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exportSvgTrigger]);
 
   useEffect(() => {
     if (!effectiveSnapshot) return;

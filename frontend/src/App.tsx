@@ -53,7 +53,6 @@ export function App() {
     ),
   );
   const [layoutVersion, setLayoutVersion] = useState(0);
-  const [exportSvgTrigger, setExportSvgTrigger] = useState(0);
   const [auditOpen, setAuditOpen] = useState(false);
   const [focusSelection, setFocusSelection] = useState<{
     ids: string[];
@@ -133,7 +132,6 @@ export function App() {
         onTogglePause={() => setPaused((p) => !p)}
         onResetLayout={() => setLayoutVersion((v) => v + 1)}
         onOpenAudit={() => setAuditOpen(true)}
-        onExportSvg={() => setExportSvgTrigger((n) => n + 1)}
         searchInputRef={searchInputRef}
       />
       <TopologyCanvas
@@ -145,7 +143,6 @@ export function App() {
         searchQuery={searchQuery}
         groupInternet={groupInternet}
         layoutVersion={layoutVersion}
-        exportSvgTrigger={exportSvgTrigger}
         focusSelection={focusSelection}
       />
       <NetworkAuditModal

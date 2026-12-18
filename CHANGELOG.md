@@ -4,6 +4,14 @@ All notable changes to ConTrack will be documented in this file.
 
 ---
 
+## [1.16.1] - 2026-12-18
+
+### Deutsch
+- **Entfernt:** Der unbrauchbare SVG-Export der Topologie (`SVG`-Button in der TopBar sowie `exportTopologySvg`) wurde vollständig entfernt.
+
+### English
+- **Removed:** Removed the topology SVG export (`SVG` button in the TopBar and `exportTopologySvg`).
+
 ## [1.16.0] - 2026-12-18
 
 ### Deutsch
