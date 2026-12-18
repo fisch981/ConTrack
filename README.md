@@ -11,6 +11,8 @@
 
 **ConTrack** ist ein Live-Netzwerk-Topologie-Visualizer für laufende Docker-Container.
 
+📖 **[Ausführliche Anleitung & Handbuch (Deutsch)](docs/GUIDE_DE.md)**
+
 > **Sicherheitshinweis:** ConTrack benötigt Zugriff auf `/var/run/docker.sock:ro`, `pid: host` sowie die Capabilities `NET_ADMIN` und `SYS_PTRACE`, um aktive und historische Sockets über `/proc/<pid>/net` auszulesen. Die Anwendung besitzt **keine eingebaute Authentifizierung**. Betreibe ConTrack ausschließlich in einem vertrauenswürdigen Heimnetz/VPN oder hinter einem Reverse Proxy mit vorgeschalteter Authentifizierung (z. B. Traefik ForwardAuth / BasicAuth).
 
 ### ⚡ Funktionen
@@ -60,6 +62,8 @@ npm run dev           # Port 5173
 ## 🇬🇧 English
 
 **ConTrack** is a live network topology visualizer for running Docker containers.
+
+📖 **[Detailed User & Admin Guide (English)](docs/GUIDE_EN.md)**
 
 > **Security Notice:** ConTrack requires `/var/run/docker.sock:ro`, `pid: host`, and the `NET_ADMIN` / `SYS_PTRACE` capabilities to inspect active and historical sockets via `/proc/<pid>/net`. It has **no built-in authentication**. Run ConTrack only inside a trusted LAN/VPN or behind a reverse proxy with authentication (e.g. Traefik ForwardAuth / BasicAuth).
 
