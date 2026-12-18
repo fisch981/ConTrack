@@ -127,7 +127,7 @@ async def lifespan(_app: FastAPI):
         broadcaster.shutdown()
 
 
-app = FastAPI(title="ConTrack API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="ConTrack API", version="1.0.1", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
