@@ -1,0 +1,36 @@
+services:
+  contrack:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: contrack:latest
+    pull_policy: never
+    container_name: contrack
+    restart: unless-stopped
+    pid: host
+    cap_add:
+      - NET_ADMIN
+      - SYS_PTRACE
+    ports:
+      - "8000:8000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /etc/localtime:/etc/localtime:ro
+      - ./data:/app/data
+    environment:
+      - TZ=Europe/Berlin
+      - MOCK_MODE=false
+      - POLL_INTERVAL_SECONDS=2
+      - HISTORY_RETENTION_SECONDS=604800
+      - HISTORY_FILE=/app/data/history.json
+    # Optional: Reverse Proxy (z. B. Traefik)
+    # networks:
+    #   - proxy
+    # labels:
+    #   - "traefik.enable=true"
+    #   - "traefik.http.routers.contrack.rule=Host(`contrack.example.local`)"
+    #   - "traefik.http.services.contrack.loadbalancer.server.port=8000"
+
+# networks:
+#   proxy:
+#     external: true
