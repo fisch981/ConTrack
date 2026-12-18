@@ -126,8 +126,8 @@ class ConnectionHistoryStore:
             current_ids.add(c.id)
             name_to_current_id[c.name] = c.id
             for net in c.networks:
-                if net.ip:
-                    ip_to_container_id[net.ip] = c.id
+                if net.ip_address:
+                    ip_to_container_id[net.ip_address] = c.id
             if self._container_names.get(c.id) != c.name:
                 self._container_names[c.id] = c.name
                 self._dirty = True

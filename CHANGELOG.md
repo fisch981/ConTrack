@@ -4,6 +4,14 @@ All notable changes to ConTrack will be documented in this file.
 
 ---
 
+## [1.17.1] - 2026-12-18
+
+### Deutsch
+- **Behoben:** `AttributeError` in `history.py` (`net.ip_address` statt `net.ip`), der `/api/topology` und den WebSocket-Stream nach dem Update auf `1.17.0` blockierte.
+
+### English
+- **Fixed:** `AttributeError` in `history.py` (`net.ip_address` instead of `net.ip`) that caused `/api/topology` and the WebSocket stream to fail in `1.17.0`.
+
 ## [1.17.0] - 2026-12-18
 
 ### Deutsch
