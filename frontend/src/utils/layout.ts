@@ -26,6 +26,106 @@ const EXTERNAL_W = 232;
 const EXTERNAL_H = 92;
 const EXTERNAL_GAP_Y = 26;
 
+interface ObstacleBox {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+function findClearHorizontalLane(
+  sourceX: number,
+  sourceY: number,
+  targetY: number,
+  corridorCenterX: number,
+  srcBox: ObstacleBox,
+  preferredGutterX: number | undefined,
+  excludeIds: Set<string>,
+  obstacleBoxes: ObstacleBox[],
+  laneStagger: number,
+): { routeGutterX: number; routeLaneY: number } | undefined {
+  const minX = Math.min(sourceX, corridorCenterX);
+  const maxX = Math.max(sourceX, corridorCenterX);
+
+  const blocking = obstacleBoxes.filter(
+    (b) => !excludeIds.has(b.id) && b.x - 8 <= maxX && b.x + b.w + 8 >= minX,
+  );
+  if (blocking.length === 0) return undefined;
+
+  const isSourceBlocked = blocking.some(
+    (b) => sourceY >= b.y - 12 && sourceY <= b.y + b.h + 12,
+  );
+  if (!isSourceBlocked) return undefined;
+
+  const intervals = blocking
+    .map((b) => ({ top: b.y, bottom: b.y + b.h }))
+    .sort((a, b) => a.top - b.top);
+
+  const merged: Array<{ top: number; bottom: number }> = [];
+  for (const iv of intervals) {
+    const last = merged[merged.length - 1];
+    if (!last || iv.top > last.bottom + 4) {
+      merged.push({ ...iv });
+    } else {
+      last.bottom = Math.max(last.bottom, iv.bottom);
+    }
+  }
+
+  const candidates: Array<{ y: number; minY: number; maxY: number }> = [
+    {
+      y: merged[0].top - 26,
+      minY: -Infinity,
+      maxY: merged[0].top - 14,
+    },
+  ];
+
+  for (let i = 0; i < merged.length - 1; i++) {
+    const gap = merged[i + 1].top - merged[i].bottom;
+    if (gap >= 28) {
+      candidates.push({
+        y: (merged[i].bottom + merged[i + 1].top) / 2,
+        minY: merged[i].bottom + 14,
+        maxY: merged[i + 1].top - 14,
+      });
+    }
+  }
+
+  const last = merged[merged.length - 1];
+  candidates.push({
+    y: last.bottom + 26,
+    minY: last.bottom + 14,
+    maxY: Infinity,
+  });
+
+  let best = candidates[0];
+  let bestScore = Infinity;
+  for (const c of candidates) {
+    const score = Math.abs(c.y - sourceY) + 0.15 * Math.abs(c.y - targetY);
+    if (score < bestScore) {
+      bestScore = score;
+      best = c;
+    }
+  }
+
+  const routeLaneY = Math.max(best.minY, Math.min(best.maxY, best.y + laneStagger));
+
+  let routeGutterX: number;
+  if (corridorCenterX > sourceX) {
+    const raw = preferredGutterX ?? srcBox.x + srcBox.w + 26;
+    const lo = srcBox.x + srcBox.w + 14;
+    const hi = corridorCenterX - 14;
+    routeGutterX = lo <= hi ? Math.max(lo, Math.min(hi, raw)) : (sourceX + corridorCenterX) / 2;
+  } else {
+    const raw = preferredGutterX ?? srcBox.x - 26;
+    const lo = corridorCenterX + 14;
+    const hi = srcBox.x - 14;
+    routeGutterX = lo <= hi ? Math.max(lo, Math.min(hi, raw)) : (sourceX + corridorCenterX) / 2;
+  }
+
+  return { routeGutterX, routeLaneY };
+}
+
 export interface LayoutResult {
   nodes: Node[];
   edges: Edge[];
@@ -801,6 +901,8 @@ export function buildFlowGraph(
   // 5. Build React Flow nodes (respecting user-dragged overrides)
   const nodes: Node[] = [];
   const absCenters = new Map<string, { cx: number; cy: number }>();
+  const absBoxes = new Map<string, ObstacleBox>();
+  const obstacleBoxes: ObstacleBox[] = [];
 
   const getPos = (id: string): XYPosition =>
     userDraggedPositions.get(id) ?? layoutCache.autoPositions.get(id) ?? { x: 40, y: 40 };
@@ -819,6 +921,15 @@ export function buildFlowGraph(
       const gPos = getPos(gNodeId);
       const size = layoutCache.groupSizes.get(gNodeId) ?? { width: 320, height: 220 };
       const netMeta = groupBy === 'network' ? networkByName.get(gName) : undefined;
+      const gBox: ObstacleBox = {
+        id: gNodeId,
+        x: gPos.x,
+        y: gPos.y,
+        w: size.width,
+        h: size.height,
+      };
+      absBoxes.set(gNodeId, gBox);
+      obstacleBoxes.push(gBox);
 
       nodes.push({
         id: gNodeId,
@@ -885,6 +996,15 @@ export function buildFlowGraph(
         cx: cPos.x + CONTAINER_W / 2,
         cy: cPos.y + CONTAINER_H / 2,
       });
+      const cBox: ObstacleBox = {
+        id: container.id,
+        x: cPos.x,
+        y: cPos.y,
+        w: CONTAINER_W,
+        h: CONTAINER_H,
+      };
+      absBoxes.set(container.id, cBox);
+      obstacleBoxes.push(cBox);
       const activeEdgeCount = filteredEdges.filter(
         (e) => e.source === container.id || e.target === container.id,
       ).length;
@@ -998,6 +1118,50 @@ export function buildFlowGraph(
       }
     }
 
+    let routeGutterX: number | undefined;
+    let routeLaneY: number | undefined;
+    if (
+      corridorCenterX !== undefined &&
+      src &&
+      dst &&
+      ((sourceHandle === 'right' && targetHandle === 'left') ||
+        (sourceHandle === 'left' && targetHandle === 'right'))
+    ) {
+      const srcObstacleId =
+        groupBy !== 'none' && srcGroup ? `group:${groupBy}:${srcGroup}` : edge.source;
+      const dstObstacleId =
+        groupBy !== 'none' && dstGroup ? `group:${groupBy}:${dstGroup}` : edge.target;
+      const srcBox = absBoxes.get(srcObstacleId);
+      if (srcBox) {
+        const sourceX =
+          sourceHandle === 'right' ? src.cx + CONTAINER_W / 2 : src.cx - CONTAINER_W / 2;
+        const srcCol = srcGroup ? (layoutCache.groupColByName.get(srcGroup) ?? 0) : 0;
+        const stagger = ((fanIdx % 5) - 2) * 12;
+        const preferredGutterX =
+          groupBy !== 'none'
+            ? corridorCenterX > sourceX
+              ? (layoutCache.corridorXAfterCol.get(srcCol) ?? srcBox.x + srcBox.w + 30) + stagger
+              : (layoutCache.corridorXAfterCol.get(srcCol - 1) ?? srcBox.x - 30) + stagger
+            : undefined;
+        const laneStagger = ((fanIdx % 5) - 2) * 7;
+        const detour = findClearHorizontalLane(
+          sourceX,
+          src.cy,
+          dst.cy,
+          corridorCenterX,
+          srcBox,
+          preferredGutterX,
+          new Set([srcObstacleId, dstObstacleId]),
+          obstacleBoxes,
+          laneStagger,
+        );
+        if (detour) {
+          routeGutterX = detour.routeGutterX;
+          routeLaneY = detour.routeLaneY;
+        }
+      }
+    }
+
     return {
       id: edge.id,
       source: edge.source,
@@ -1010,6 +1174,8 @@ export function buildFlowGraph(
         edge,
         corridorOffset,
         corridorCenterX,
+        routeGutterX,
+        routeLaneY,
       },
     };
   });

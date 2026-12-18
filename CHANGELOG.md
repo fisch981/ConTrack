@@ -4,6 +4,14 @@ All notable changes to ConTrack will be documented in this file.
 
 ---
 
+## [1.16.2] - 2026-12-18
+
+### Deutsch
+- **Verbessert:** Automatisches, hindernisvermeidendes Edge-Routing im Topologie-Graphen (`findClearHorizontalLane` + abgerundete orthogonale Umleitungs-Pfade), sodass Verbindungen zwischen Spalten bzw. zu externen Zielen nicht mehr hinter dazwischenliegenden Containern oder Gruppen hindurchlaufen.
+
+### English
+- **Improved:** Automatic obstacle-avoiding orthogonal edge routing in the topology graph (`findClearHorizontalLane` + rounded detour paths) so cross-column and external edges no longer run behind intermediate containers or groups.
+
 ## [1.16.1] - 2026-12-18
 
 ### Deutsch
