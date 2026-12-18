@@ -1,6 +1,6 @@
 # ConTrack
 
-[Deutsch](#-deutsch) | [English](#-english)
+[Deutsch](#-deutsch) | [English](#-english) | [Screenshots](#-screenshots)
 
 ![Platform](https://img.shields.io/badge/Platform-Docker%20%2B%20FastAPI%20%2B%20React-00F0FF?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-00E676?style=flat-square)
@@ -104,6 +104,15 @@ npm install
 npm run mock-server   # Port 8000
 npm run dev           # Port 5173
 ```
+
+---
+
+## 📸 Screenshots
+
+| Topologie-Graph / *Topology Graph* | Detail-Inspector / *Detail Inspector* | Netzwerk-Audit / *Network Audit* |
+| :---: | :---: | :---: |
+| <img src="screenshots/01-topology-overview.png" width="320" alt="Topology Graph" /> | <img src="screenshots/02-container-inspector.png" width="320" alt="Detail Inspector" /> | <img src="screenshots/03-network-audit.png" width="320" alt="Network Audit" /> |
+| Live-Topologie mit Stack-Gruppen und Verbindungen<br>*Live topology with stack groups and connections* | Container-Details, Ports, Mounts und Ziel-Domains<br>*Container details, ports, mounts, and target domains* | Netzwerk- & Isolations-Audit inkl. blockierter Versuche<br>*Network & isolation audit including blocked attempts* |
 
 ---
 
