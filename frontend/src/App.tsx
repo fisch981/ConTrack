@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { IpAliasesModal } from './components/IpAliasesModal';
 import { NetworkAuditModal } from './components/NetworkAuditModal';
 import { TopBar } from './components/TopBar';
 import { TopologyCanvas } from './components/TopologyCanvas';
@@ -54,6 +55,7 @@ export function App() {
   );
   const [layoutVersion, setLayoutVersion] = useState(0);
   const [auditOpen, setAuditOpen] = useState(false);
+  const [aliasesOpen, setAliasesOpen] = useState(false);
   const [focusSelection, setFocusSelection] = useState<{
     ids: string[];
     version: number;
@@ -132,6 +134,7 @@ export function App() {
         onTogglePause={() => setPaused((p) => !p)}
         onResetLayout={() => setLayoutVersion((v) => v + 1)}
         onOpenAudit={() => setAuditOpen(true)}
+        onOpenAliases={() => setAliasesOpen(true)}
         searchInputRef={searchInputRef}
       />
       <TopologyCanvas
@@ -144,6 +147,10 @@ export function App() {
         groupInternet={groupInternet}
         layoutVersion={layoutVersion}
         focusSelection={focusSelection}
+      />
+      <IpAliasesModal
+        open={aliasesOpen}
+        onClose={() => setAliasesOpen(false)}
       />
       <NetworkAuditModal
         open={auditOpen}

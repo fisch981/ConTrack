@@ -7,14 +7,16 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 from .dns_resolver import AsyncReverseDnsResolver
 from .docker_collector import DockerTopologyCollector
 from .history import ConnectionHistoryStore
+from .ip_aliases import IpAliasStore
 from .mock_data import MockTopologyGenerator
 from .models import TopologySnapshot
 
@@ -24,6 +26,7 @@ MOCK_MODE = os.getenv("MOCK_MODE", "false").strip().lower() in ("1", "true", "ye
 POLL_INTERVAL_SECONDS = max(1.0, float(os.getenv("POLL_INTERVAL_SECONDS", "2")))
 HISTORY_RETENTION_SECONDS = int(os.getenv("HISTORY_RETENTION_SECONDS", "604800"))
 HISTORY_FILE = Path(os.getenv("HISTORY_FILE", "/app/data/history.json"))
+ALIASES_FILE = Path(os.getenv("CONTRACK_ALIASES_PATH", str(HISTORY_FILE.parent / "ip_aliases.json")))
 STATIC_DIR = Path(os.getenv("STATIC_DIR", "/app/static"))
 ALLOWED_ORIGINS = [
     origin.strip()
@@ -39,14 +42,20 @@ class TopologyBroadcaster:
         self._clients: set[WebSocket] = set()
         self._latest_snapshot: TopologySnapshot | None = None
         self._latest_payload: str | None = None
-        self._dns = AsyncReverseDnsResolver()
+        self._aliases = IpAliasStore(storage_path=ALIASES_FILE)
+        self._dns = AsyncReverseDnsResolver(alias_store=self._aliases)
         self._history = ConnectionHistoryStore(
             max_retention_seconds=HISTORY_RETENTION_SECONDS,
             storage_path=HISTORY_FILE,
             dns_resolver=self._dns,
+            alias_store=self._aliases,
         )
         self._mock = MockTopologyGenerator() if MOCK_MODE else None
         self._collector = None if MOCK_MODE else DockerTopologyCollector(self._dns)
+
+    @property
+    def aliases(self) -> IpAliasStore:
+        return self._aliases
 
     @property
     def client_count(self) -> int:
@@ -171,6 +180,31 @@ async def get_topology() -> JSONResponse:
         await broadcaster.compute_once()
     assert broadcaster.latest_snapshot is not None
     return JSONResponse(broadcaster.latest_snapshot.model_dump())
+
+
+class IpAliasRequest(BaseModel):
+    ip: str
+    name: str
+
+
+@app.get("/api/aliases")
+async def list_aliases() -> JSONResponse:
+    return JSONResponse({"aliases": broadcaster.aliases.list_all()})
+
+
+@app.put("/api/aliases")
+async def set_alias(req: IpAliasRequest) -> JSONResponse:
+    try:
+        aliases = broadcaster.aliases.set(req.ip, req.name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return JSONResponse({"aliases": aliases})
+
+
+@app.delete("/api/aliases/{ip:path}")
+async def delete_alias(ip: str) -> JSONResponse:
+    aliases = broadcaster.aliases.delete(ip)
+    return JSONResponse({"aliases": aliases})
 
 
 @app.websocket("/ws/topology")

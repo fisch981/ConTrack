@@ -4,6 +4,16 @@ All notable changes to ConTrack will be documented in this file.
 
 ---
 
+## [1.17.0] - 2026-12-18
+
+### Deutsch
+- **Neu:** Eigene IP-Namen & Aliase (`/api/aliases`, `IpAliasesModal` über den `IP-Namen`-Button in der TopBar), um externen IPs (z. B. Tailscale-Clients oder LAN-Geräten) feste Namen zuzuordnen (`ip_aliases.json`).
+- **Behoben:** Historische `ext:<ip>`-Verbindungen und -Knoten werden in `history.py` automatisch in interne Container-Verbindungen umgewandelt, sobald die Ziel-IP wieder einem laufenden Container gehört.
+
+### English
+- **Added:** Custom IP names & aliases (`/api/aliases`, `IpAliasesModal` via the `IP-Namen` button in the TopBar) to assign persistent names to external IPs (e.g. Tailscale clients or LAN devices, stored in `ip_aliases.json`).
+- **Fixed:** Historical `ext:<ip>` edges and nodes are automatically reclassified as internal container edges in `history.py` once the target IP matches a running container.
+
 ## [1.16.3] - 2026-12-18
 
 ### Deutsch

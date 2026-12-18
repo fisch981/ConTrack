@@ -34,11 +34,13 @@ class ConnectionHistoryStore:
         max_edges: int = 5000,
         storage_path: Path | None = None,
         dns_resolver: AsyncReverseDnsResolver | None = None,
+        alias_store=None,
     ) -> None:
         self._max_retention = max(60, max_retention_seconds)
         self._max_edges = max(100, max_edges)
         self._storage_path = storage_path
         self._dns = dns_resolver
+        self._alias_store = alias_store
         self._edges: dict[str, ConnectionEdge] = {}
         self._externals: dict[str, ExternalNode] = {}
         self._blocked_attempts: dict[str, BlockedAttempt] = {}
@@ -116,43 +118,82 @@ class ConnectionHistoryStore:
         now_iso = snapshot.timestamp
         now_ts = _parse_iso(now_iso) or datetime.now(timezone.utc).timestamp()
 
-        # Track current container ID <-> name mapping so recreated containers keep history
+        # Track current container ID <-> name & IP mapping so recreated containers keep history
         name_to_current_id: dict[str, str] = {}
+        ip_to_container_id: dict[str, str] = {}
         current_ids: set[str] = set()
         for c in snapshot.containers:
             current_ids.add(c.id)
             name_to_current_id[c.name] = c.id
+            for net in c.networks:
+                if net.ip:
+                    ip_to_container_id[net.ip] = c.id
             if self._container_names.get(c.id) != c.name:
                 self._container_names[c.id] = c.name
                 self._dirty = True
 
-        # Remap stored historical edges if a container was recreated with a new ID
+        # Remap stored historical edges if a container was recreated or an external IP now belongs to a container
         if self._edges:
             remapped: dict[str, ConnectionEdge] = {}
             for edge_id, edge in self._edges.items():
                 new_src = edge.source
                 new_dst = edge.target
+                new_is_external = edge.is_external
+                new_hostname = edge.target_hostname
                 changed = False
                 if new_src not in current_ids:
                     old_name = self._container_names.get(new_src)
                     if old_name and old_name in name_to_current_id:
                         new_src = name_to_current_id[old_name]
                         changed = True
-                if not edge.is_external and new_dst not in current_ids:
+                if new_is_external and edge.target_ip in ip_to_container_id:
+                    new_dst = ip_to_container_id[edge.target_ip]
+                    new_is_external = False
+                    new_hostname = None
+                    changed = True
+                elif not new_is_external and new_dst not in current_ids:
                     old_name = self._container_names.get(new_dst)
                     if old_name and old_name in name_to_current_id:
                         new_dst = name_to_current_id[old_name]
                         changed = True
                 if changed:
-                    dst_part = new_dst if edge.is_external else new_dst[:12]
+                    dst_part = new_dst if new_is_external else new_dst[:12]
                     new_id = f"{new_src[:12]}->{dst_part}:{edge.target_port}/{edge.protocol}"
-                    remapped[new_id] = edge.model_copy(
-                        update={"id": new_id, "source": new_src, "target": new_dst}
+                    updated = edge.model_copy(
+                        update={
+                            "id": new_id,
+                            "source": new_src,
+                            "target": new_dst,
+                            "is_external": new_is_external,
+                            "target_hostname": new_hostname,
+                        }
                     )
+                    existing = remapped.get(new_id)
+                    if existing is not None:
+                        remapped[new_id] = existing.model_copy(
+                            update={
+                                "is_active": existing.is_active or updated.is_active,
+                                "first_seen": min(existing.first_seen, updated.first_seen)
+                                if existing.first_seen and updated.first_seen
+                                else (existing.first_seen or updated.first_seen),
+                                "last_seen": max(existing.last_seen, updated.last_seen)
+                                if existing.last_seen and updated.last_seen
+                                else (existing.last_seen or updated.last_seen),
+                                "count": max(existing.count, updated.count),
+                            }
+                        )
+                    else:
+                        remapped[new_id] = updated
                     self._dirty = True
                 else:
                     remapped[edge_id] = edge
             self._edges = remapped
+
+        # Remove any external nodes whose IP now belongs to a running container
+        for ext_id, ext in list(self._externals.items()):
+            if ext.ip in ip_to_container_id:
+                self._externals.pop(ext_id, None)
+                self._dirty = True
 
         seen_edge_ids: set[str] = set()
         for edge in snapshot.edges:
@@ -228,20 +269,29 @@ class ConnectionHistoryStore:
                 self._edges.pop(eid, None)
             self._dirty = True
 
-        # Enrich historical external edges & nodes with reverse-DNS if resolved later
-        if self._dns is not None:
-            for eid, e in list(self._edges.items()):
-                if e.is_external and not e.target_hostname:
-                    resolved = self._dns.get_cached_or_schedule(e.target_ip)
-                    if resolved:
-                        self._edges[eid] = e.model_copy(update={"target_hostname": resolved})
-                        self._dirty = True
-            for ext_id, ext in list(self._externals.items()):
-                if not ext.hostname:
-                    resolved = self._dns.get_cached_or_schedule(ext.ip)
-                    if resolved:
-                        self._externals[ext_id] = ext.model_copy(update={"hostname": resolved})
-                        self._dirty = True
+        # Enrich historical external edges & nodes with custom aliases or reverse-DNS
+        for eid, e in list(self._edges.items()):
+            if not e.is_external:
+                continue
+            alias = self._alias_store.get(e.target_ip) if self._alias_store is not None else None
+            if alias and e.target_hostname != alias:
+                self._edges[eid] = e.model_copy(update={"target_hostname": alias})
+                self._dirty = True
+            elif not e.target_hostname and self._dns is not None:
+                resolved = self._dns.get_cached_or_schedule(e.target_ip)
+                if resolved:
+                    self._edges[eid] = e.model_copy(update={"target_hostname": resolved})
+                    self._dirty = True
+        for ext_id, ext in list(self._externals.items()):
+            alias = self._alias_store.get(ext.ip) if self._alias_store is not None else None
+            if alias and ext.hostname != alias:
+                self._externals[ext_id] = ext.model_copy(update={"hostname": alias})
+                self._dirty = True
+            elif not ext.hostname and self._dns is not None:
+                resolved = self._dns.get_cached_or_schedule(ext.ip)
+                if resolved:
+                    self._externals[ext_id] = ext.model_copy(update={"hostname": resolved})
+                    self._dirty = True
 
         # Remap, merge & prune blocked_attempts
         if self._blocked_attempts:

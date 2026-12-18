@@ -14,6 +14,7 @@ import {
   Server,
   ShieldCheck,
   SlidersHorizontal,
+  Tag,
 } from 'lucide-react';
 import type { ConnectionState } from '../hooks/useTopologySocket';
 import type {
@@ -44,6 +45,7 @@ interface TopBarProps {
   onTogglePause: () => void;
   onResetLayout: () => void;
   onOpenAudit: () => void;
+  onOpenAliases: () => void;
   searchInputRef?: RefObject<HTMLInputElement | null>;
 }
 
@@ -102,6 +104,7 @@ export function TopBar({
   onTogglePause,
   onResetLayout,
   onOpenAudit,
+  onOpenAliases,
   searchInputRef,
 }: TopBarProps) {
   const summary = snapshot?.summary;
@@ -573,6 +576,16 @@ export function TopBar({
         >
           <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" />
           <span>Netze-Audit</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenAliases}
+          title="Eigene IP-Namen &amp; Aliase verwalten"
+          className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-500/50 hover:text-cyan-300"
+        >
+          <Tag className="h-3.5 w-3.5 text-cyan-400" />
+          <span className="hidden md:inline">IP-Namen</span>
         </button>
 
         <button

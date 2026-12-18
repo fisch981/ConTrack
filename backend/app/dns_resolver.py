@@ -5,6 +5,10 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .ip_aliases import IpAliasStore
 
 
 @dataclass
@@ -22,10 +26,12 @@ class AsyncReverseDnsResolver:
         negative_ttl: float = 60.0,
         timeout_seconds: float = 1.5,
         max_concurrent: int = 16,
+        alias_store: IpAliasStore | None = None,
     ) -> None:
         self._positive_ttl = positive_ttl
         self._negative_ttl = negative_ttl
         self._timeout = timeout_seconds
+        self._alias_store = alias_store
         self._lock = threading.Lock()
         self._cache: dict[str, _CacheEntry] = {}
         self._inflight: set[str] = set()
@@ -35,7 +41,11 @@ class AsyncReverseDnsResolver:
         )
 
     def get_cached_or_schedule(self, ip: str) -> str | None:
-        """Return cached hostname immediately or schedule background lookup."""
+        """Return custom alias, cached hostname, or schedule background lookup."""
+        if self._alias_store is not None:
+            alias = self._alias_store.get(ip)
+            if alias:
+                return alias
         now = time.monotonic()
         with self._lock:
             entry = self._cache.get(ip)
