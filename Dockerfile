@@ -5,6 +5,7 @@ WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 
+COPY VERSION ./VERSION
 COPY frontend/ ./
 RUN npm run build
 
@@ -23,6 +24,7 @@ RUN apt-get update && \
 COPY backend/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
+COPY VERSION ./VERSION
 COPY backend/app ./app
 COPY --from=frontend-builder /frontend/dist /app/static
 

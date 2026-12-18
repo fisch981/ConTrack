@@ -127,7 +127,19 @@ async def lifespan(_app: FastAPI):
         broadcaster.shutdown()
 
 
-app = FastAPI(title="ConTrack API", version="1.0.1", lifespan=lifespan)
+def _load_version() -> str:
+    base = Path(__file__).resolve()
+    for candidate in (base.parent.parent / "VERSION", base.parent.parent.parent / "VERSION"):
+        if candidate.is_file():
+            text = candidate.read_text(encoding="utf-8").strip()
+            if text:
+                return text
+    return "0.0.0"
+
+
+APP_VERSION = _load_version()
+
+app = FastAPI(title="ConTrack API", version=APP_VERSION, lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -143,6 +155,7 @@ async def health() -> JSONResponse:
     return JSONResponse(
         {
             "status": "ok",
+            "version": APP_VERSION,
             "mock_mode": MOCK_MODE,
             "poll_interval_seconds": POLL_INTERVAL_SECONDS,
             "clients": broadcaster.client_count,

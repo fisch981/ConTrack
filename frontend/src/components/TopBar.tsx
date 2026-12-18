@@ -219,7 +219,7 @@ export function TopBar({
                 ConTrack
               </h1>
               <span className="rounded border border-slate-700 bg-slate-800/80 px-1.5 py-0.5 font-mono-tech text-[10px] text-cyan-300">
-                v1.15
+                v{__APP_VERSION__}
               </span>
               {snapshot?.mock_mode && (
                 <span className="rounded border border-amber-500/50 bg-amber-500/15 px-1.5 py-0.5 font-mono-tech text-[10px] font-semibold text-amber-300">
