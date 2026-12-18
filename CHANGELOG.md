@@ -4,6 +4,14 @@ All notable changes to ConTrack will be documented in this file.
 
 ---
 
+## [1.17.2] - 2026-12-18
+
+### Deutsch
+- **Verbessert:** Docker-Netzwerk-Gateways (z. B. `172.25.0.1`) werden automatisch als `Docker-Gateway (<Netzwerkname>)` beschriftet, solange kein eigener IP-Alias hinterlegt ist.
+
+### English
+- **Improved:** Docker network gateways (e.g. `172.25.0.1`) are automatically labeled as `Docker-Gateway (<network>)` unless overridden by a custom IP alias.
+
 ## [1.17.1] - 2026-12-18
 
 ### Deutsch

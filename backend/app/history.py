@@ -269,13 +269,19 @@ class ConnectionHistoryStore:
                 self._edges.pop(eid, None)
             self._dirty = True
 
-        # Enrich historical external edges & nodes with custom aliases or reverse-DNS
+        # Enrich historical external edges & nodes with custom aliases, gateway labels, or reverse-DNS
+        gateway_labels: dict[str, str] = {}
+        for net in snapshot.networks:
+            if net.gateway:
+                gateway_labels[net.gateway] = f"Docker-Gateway ({net.name})"
+
         for eid, e in list(self._edges.items()):
             if not e.is_external:
                 continue
             alias = self._alias_store.get(e.target_ip) if self._alias_store is not None else None
-            if alias and e.target_hostname != alias:
-                self._edges[eid] = e.model_copy(update={"target_hostname": alias})
+            preferred = alias or gateway_labels.get(e.target_ip)
+            if preferred and e.target_hostname != preferred:
+                self._edges[eid] = e.model_copy(update={"target_hostname": preferred})
                 self._dirty = True
             elif not e.target_hostname and self._dns is not None:
                 resolved = self._dns.get_cached_or_schedule(e.target_ip)
@@ -284,8 +290,9 @@ class ConnectionHistoryStore:
                     self._dirty = True
         for ext_id, ext in list(self._externals.items()):
             alias = self._alias_store.get(ext.ip) if self._alias_store is not None else None
-            if alias and ext.hostname != alias:
-                self._externals[ext_id] = ext.model_copy(update={"hostname": alias})
+            preferred = alias or gateway_labels.get(ext.ip)
+            if preferred and ext.hostname != preferred:
+                self._externals[ext_id] = ext.model_copy(update={"hostname": preferred})
                 self._dirty = True
             elif not ext.hostname and self._dns is not None:
                 resolved = self._dns.get_cached_or_schedule(ext.ip)
