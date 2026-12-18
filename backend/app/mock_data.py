@@ -20,7 +20,7 @@ from .models import (
 
 
 class MockTopologyGenerator:
-    """Generates realistic server1.lokal container & network topology for MOCK_MODE=true."""
+    """Generates realistic homelab.local container & network topology for MOCK_MODE=true."""
 
     def __init__(self) -> None:
         self._tick = 0
@@ -506,15 +506,15 @@ class MockTopologyGenerator:
             ConnectionEdge(
                 id="e-traefik-dns",
                 source="c-traefik",
-                target="ext:192.168.178.1",
+                target="ext:192.168.1.1",
                 source_ip="172.20.0.2",
                 source_port=45120,
-                target_ip="192.168.178.1",
+                target_ip="192.168.1.1",
                 target_port=53,
                 protocol="udp",
                 state="ESTABLISHED",
                 is_external=True,
-                target_hostname="fritz.box",
+                target_hostname="router.local",
                 count=1,
             ),
         ]
@@ -557,7 +557,7 @@ class MockTopologyGenerator:
         external_nodes = [
             ExternalNode(id="ext:140.82.121.6", ip="140.82.121.6", hostname="api.github.com", is_private=False, ports=[443], connection_count=2),
             ExternalNode(id="ext:54.236.113.205", ip="54.236.113.205", hostname="registry-1.docker.io", is_private=False, ports=[443], connection_count=1 if t % 3 != 0 else 2),
-            ExternalNode(id="ext:192.168.178.1", ip="192.168.178.1", hostname="fritz.box", is_private=True, ports=[53], connection_count=1),
+            ExternalNode(id="ext:192.168.1.1", ip="192.168.1.1", hostname="router.local", is_private=True, ports=[53], connection_count=1),
         ]
         if t % 2 == 0:
             external_nodes.append(

@@ -307,13 +307,13 @@ function buildMockSnapshot() {
     { id: 'e-watchtower-ntfy', source: 'c-watchtower', target: 'c-ntfy', source_ip: '172.20.0.25', source_port: 46710, target_ip: '172.20.0.22', target_port: 80, protocol: 'tcp', state: 'ESTABLISHED', is_external: false, network_name: 'proxy', count: 1 },
     { id: 'e-n8n-github', source: 'c-n8n', target: 'ext:140.82.121.6', source_ip: '172.20.0.19', source_port: 53412, target_ip: '140.82.121.6', target_port: 443, protocol: 'tcp', state: 'ESTABLISHED', is_external: true, target_hostname: 'api.github.com', count: 2 },
     { id: 'e-watchtower-docker', source: 'c-watchtower', target: 'ext:54.236.113.205', source_ip: '172.20.0.25', source_port: 58921, target_ip: '54.236.113.205', target_port: 443, protocol: 'tcp', state: 'ESTABLISHED', is_external: true, target_hostname: 'registry-1.docker.io', count: t % 3 !== 0 ? 1 : 2 },
-    { id: 'e-traefik-dns', source: 'c-traefik', target: 'ext:192.168.178.1', source_ip: '172.20.0.2', source_port: 45120, target_ip: '192.168.178.1', target_port: 53, protocol: 'udp', state: 'ESTABLISHED', is_external: true, target_hostname: 'fritz.box', count: 1 },
+    { id: 'e-traefik-dns', source: 'c-traefik', target: 'ext:192.168.1.1', source_ip: '172.20.0.2', source_port: 45120, target_ip: '192.168.1.1', target_port: 53, protocol: 'udp', state: 'ESTABLISHED', is_external: true, target_hostname: 'router.local', count: 1 },
   ];
 
   const external_nodes = [
     { id: 'ext:140.82.121.6', ip: '140.82.121.6', hostname: 'api.github.com', is_private: false, ports: [443], connection_count: 2 },
     { id: 'ext:54.236.113.205', ip: '54.236.113.205', hostname: 'registry-1.docker.io', is_private: false, ports: [443], connection_count: t % 3 !== 0 ? 1 : 2 },
-    { id: 'ext:192.168.178.1', ip: '192.168.178.1', hostname: 'fritz.box', is_private: true, ports: [53], connection_count: 1 },
+    { id: 'ext:192.168.1.1', ip: '192.168.1.1', hostname: 'router.local', is_private: true, ports: [53], connection_count: 1 },
   ];
 
   if (t % 2 === 0) {
