@@ -98,6 +98,7 @@ export function TopologyCanvas({
   const [isolateSelected, setIsolateSelected] = useState(true);
   const [focusSingleNode, setFocusSingleNode] = useState(false);
   const [touchMultiSelect, setTouchMultiSelect] = useState(false);
+  const [dragVersion, setDragVersion] = useState(0);
 
   const effectiveSnapshot = useMemo(
     () => (snapshot && groupInternet ? collapseInternetTargets(snapshot) : snapshot),
@@ -155,6 +156,7 @@ export function TopologyCanvas({
     selectedEdgeId,
     isolateSelected,
     focusSingleNode,
+    dragVersion,
   ]);
 
   const onNodesChange = useCallback((changes: NodeChange[]) => {
@@ -242,6 +244,7 @@ export function TopologyCanvas({
         edgeTypes={edgeTypes}
         connectionMode={ConnectionMode.Loose}
         onNodesChange={onNodesChange}
+        onNodeDragStop={() => setDragVersion((v) => v + 1)}
         multiSelectionKeyCode={['Meta', 'Control', 'Shift']}
         onNodeClick={(evt, node) => {
           if (node.type === 'networkGroup') return;

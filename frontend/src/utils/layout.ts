@@ -126,6 +126,80 @@ function findClearHorizontalLane(
   return { routeGutterX, routeLaneY };
 }
 
+function findClearVerticalX(
+  baseX: number,
+  y1: number,
+  y2: number,
+  excludeIds: Set<string>,
+  obstacleBoxes: ObstacleBox[],
+  xStagger: number,
+): number {
+  const minY = Math.min(y1, y2);
+  const maxY = Math.max(y1, y2);
+
+  const blocking = obstacleBoxes.filter(
+    (b) => !excludeIds.has(b.id) && b.y - 8 <= maxY && b.y + b.h + 8 >= minY,
+  );
+  if (blocking.length === 0) return baseX;
+
+  const isBlocked = blocking.some(
+    (b) => baseX >= b.x - 14 && baseX <= b.x + b.w + 14,
+  );
+  if (!isBlocked) return baseX;
+
+  const intervals = blocking
+    .map((b) => ({ left: b.x, right: b.x + b.w }))
+    .sort((a, b) => a.left - b.left);
+
+  const merged: Array<{ left: number; right: number }> = [];
+  for (const iv of intervals) {
+    const last = merged[merged.length - 1];
+    if (!last || iv.left > last.right + 4) {
+      merged.push({ ...iv });
+    } else {
+      last.right = Math.max(last.right, iv.right);
+    }
+  }
+
+  const candidates: Array<{ x: number; minX: number; maxX: number }> = [
+    {
+      x: merged[0].left - 26,
+      minX: -Infinity,
+      maxX: merged[0].left - 14,
+    },
+  ];
+
+  for (let i = 0; i < merged.length - 1; i++) {
+    const gap = merged[i + 1].left - merged[i].right;
+    if (gap >= 28) {
+      candidates.push({
+        x: (merged[i].right + merged[i + 1].left) / 2,
+        minX: merged[i].right + 14,
+        maxX: merged[i + 1].left - 14,
+      });
+    }
+  }
+
+  const last = merged[merged.length - 1];
+  candidates.push({
+    x: last.right + 26,
+    minX: last.right + 14,
+    maxX: Infinity,
+  });
+
+  let best = candidates[0];
+  let bestDist = Infinity;
+  for (const c of candidates) {
+    const dist = Math.abs(c.x - baseX);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = c;
+    }
+  }
+
+  return Math.max(best.minX, Math.min(best.maxX, best.x + xStagger));
+}
+
 export interface LayoutResult {
   nodes: Node[];
   edges: Edge[];
@@ -1133,6 +1207,7 @@ export function buildFlowGraph(
         groupBy !== 'none' && dstGroup ? `group:${groupBy}:${dstGroup}` : edge.target;
       const srcBox = absBoxes.get(srcObstacleId);
       if (srcBox) {
+        const excludeIds = new Set([srcObstacleId, dstObstacleId]);
         const sourceX =
           sourceHandle === 'right' ? src.cx + CONTAINER_W / 2 : src.cx - CONTAINER_W / 2;
         const srcCol = srcGroup ? (layoutCache.groupColByName.get(srcGroup) ?? 0) : 0;
@@ -1151,14 +1226,29 @@ export function buildFlowGraph(
           corridorCenterX,
           srcBox,
           preferredGutterX,
-          new Set([srcObstacleId, dstObstacleId]),
+          excludeIds,
           obstacleBoxes,
           laneStagger,
         );
         if (detour) {
-          routeGutterX = detour.routeGutterX;
           routeLaneY = detour.routeLaneY;
+          routeGutterX = findClearVerticalX(
+            detour.routeGutterX,
+            src.cy,
+            routeLaneY,
+            excludeIds,
+            obstacleBoxes,
+            laneStagger,
+          );
         }
+        corridorCenterX = findClearVerticalX(
+          corridorCenterX,
+          routeLaneY ?? src.cy,
+          dst.cy,
+          excludeIds,
+          obstacleBoxes,
+          laneStagger,
+        );
       }
     }
 

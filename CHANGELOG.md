@@ -4,6 +4,14 @@ All notable changes to ConTrack will be documented in this file.
 
 ---
 
+## [1.16.3] - 2026-12-18
+
+### Deutsch
+- **Verbessert:** Vertikale Korridor-Kollisionsvermeidung (`findClearVerticalX`) für spaltenübergreifende und historische Verbindungen sowie sofortiges Neu-Routing beim Loslassen verschobener Knoten (`onNodeDragStop`).
+
+### English
+- **Improved:** Vertical corridor obstacle avoidance (`findClearVerticalX`) for cross-column and historical edges, plus immediate re-routing on node drag stop (`onNodeDragStop`).
+
 ## [1.16.2] - 2026-12-18
 
 ### Deutsch
