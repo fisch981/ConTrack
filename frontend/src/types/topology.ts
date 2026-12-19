@@ -76,6 +76,7 @@ export interface ExternalNodeData {
   ip: string;
   hostname?: string | null;
   is_private: boolean;
+  is_tailscale?: boolean;
   ports: number[];
   connection_count: number;
   is_active: boolean;

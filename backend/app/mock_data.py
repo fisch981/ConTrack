@@ -554,10 +554,28 @@ class MockTopologyGenerator:
                 )
             )
 
+        edges.append(
+            ConnectionEdge(
+                id="e-paperless-tailscale",
+                source="c-paperless",
+                target="ext:100.64.0.12",
+                source_ip="172.20.0.31",
+                source_port=53420,
+                target_ip="100.64.0.12",
+                target_port=445,
+                protocol="tcp",
+                state="ESTABLISHED",
+                is_external=True,
+                target_hostname="nas.tailnet.ts.net",
+                count=1,
+            )
+        )
+
         external_nodes = [
             ExternalNode(id="ext:140.82.121.6", ip="140.82.121.6", hostname="api.github.com", is_private=False, ports=[443], connection_count=2),
             ExternalNode(id="ext:54.236.113.205", ip="54.236.113.205", hostname="registry-1.docker.io", is_private=False, ports=[443], connection_count=1 if t % 3 != 0 else 2),
             ExternalNode(id="ext:192.168.1.1", ip="192.168.1.1", hostname="router.local", is_private=True, ports=[53], connection_count=1),
+            ExternalNode(id="ext:100.64.0.12", ip="100.64.0.12", hostname="nas.tailnet.ts.net", is_private=False, is_tailscale=True, ports=[445], connection_count=1),
         ]
         if t % 2 == 0:
             external_nodes.append(

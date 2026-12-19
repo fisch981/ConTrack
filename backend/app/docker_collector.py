@@ -82,8 +82,24 @@ _SAFE_LABEL_KEYS = (
 )
 
 
+_TAILSCALE_NETWORKS = (
+    ipaddress.ip_network("100.64.0.0/10"),
+    ipaddress.ip_network("fd7a:115c:a1e0::/48"),
+)
+
+
+def is_tailscale_ip(ip: str) -> bool:
+    try:
+        addr = ipaddress.ip_address(ip)
+        return any(addr in net for net in _TAILSCALE_NETWORKS)
+    except ValueError:
+        return False
+
+
 def _is_private_ip(ip: str) -> bool:
     try:
+        if is_tailscale_ip(ip):
+            return False
         return ipaddress.ip_address(ip).is_private
     except ValueError:
         return False
@@ -462,12 +478,14 @@ class DockerTopologyCollector:
 
                     ext_id = f"ext:{sock.remote_ip}"
                     hostname = self._dns.get_cached_or_schedule(sock.remote_ip)
-                    is_priv = _is_private_ip(sock.remote_ip)
+                    is_ts = is_tailscale_ip(sock.remote_ip)
+                    is_priv = False if is_ts else _is_private_ip(sock.remote_ip)
                     if ext_id not in external_agg:
                         external_agg[ext_id] = {
                             "ip": sock.remote_ip,
                             "hostname": hostname,
                             "is_private": is_priv,
+                            "is_tailscale": is_ts,
                             "ports": set(),
                             "count": 0,
                             "is_active": False,
@@ -571,6 +589,7 @@ class DockerTopologyCollector:
                 ip=str(meta["ip"]),
                 hostname=meta["hostname"],  # type: ignore[arg-type]
                 is_private=bool(meta["is_private"]),
+                is_tailscale=bool(meta["is_tailscale"]),
                 ports=sorted(meta["ports"]),  # type: ignore[arg-type]
                 connection_count=int(meta["count"]),  # type: ignore[arg-type]
                 is_active=bool(meta["is_active"]),

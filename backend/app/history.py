@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .dns_resolver import AsyncReverseDnsResolver
+from .docker_collector import _is_private_ip, is_tailscale_ip
 from .models import (
     BlockedAttempt,
     ConnectionEdge,
@@ -289,16 +290,25 @@ class ConnectionHistoryStore:
                     self._edges[eid] = e.model_copy(update={"target_hostname": resolved})
                     self._dirty = True
         for ext_id, ext in list(self._externals.items()):
+            updates: dict[str, object] = {}
+            expected_ts = is_tailscale_ip(ext.ip)
+            expected_priv = False if expected_ts else _is_private_ip(ext.ip)
+            if ext.is_tailscale != expected_ts:
+                updates["is_tailscale"] = expected_ts
+            if ext.is_private != expected_priv:
+                updates["is_private"] = expected_priv
+
             alias = self._alias_store.get(ext.ip) if self._alias_store is not None else None
             preferred = alias or gateway_labels.get(ext.ip)
             if preferred and ext.hostname != preferred:
-                self._externals[ext_id] = ext.model_copy(update={"hostname": preferred})
-                self._dirty = True
+                updates["hostname"] = preferred
             elif not ext.hostname and self._dns is not None:
                 resolved = self._dns.get_cached_or_schedule(ext.ip)
                 if resolved:
-                    self._externals[ext_id] = ext.model_copy(update={"hostname": resolved})
-                    self._dirty = True
+                    updates["hostname"] = resolved
+            if updates:
+                self._externals[ext_id] = ext.model_copy(update=updates)
+                self._dirty = True
 
         # Remap, merge & prune blocked_attempts
         if self._blocked_attempts:

@@ -88,7 +88,8 @@ labels:
 
 ![Ports and Protocols Filter](../screenshots/04-ports-filter.png)
 
-- **`Internet bündeln`:** Collapses many individual external internet IPs into a single summary node.
+- **`Internet bündeln`:** Collapses many individual public internet IPs into a single summary node. Local **LAN** targets (amber) and **Tailscale** targets (`100.64.0.0/10` & `fd7a:115c:a1e0::/48`, violet) stay intentionally separate and visible.
+- **`App installieren` (PWA):** When served over HTTPS or `localhost`, an **“App installieren”** button appears in the TopBar (alongside the browser address bar prompt) to install ConTrack as a standalone desktop or mobile web app. On iOS/Safari, use *Share → Add to Home Screen*.
 - **Search:** Live filter by container name, stack, IP address, or image.
 - **Pause / Live:** Freezes the graph for inspection.
 - **`Layout`:** Resets manually dragged node positions back to the automatic layout.

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { SelectedItem, TopologySnapshot } from '../types/topology';
 import { formatByteRate, isWithinHours } from '../utils/format';
+import { isTailscaleNode } from '../utils/groupInternet';
 import { formatRelativeAge } from './TrafficEdge';
 
 interface InspectorPanelProps {
@@ -496,6 +497,7 @@ export function InspectorPanel({
 
         {selected.kind === 'external' && (() => {
           const ext = selected.external;
+          const isTailscale = isTailscaleNode(ext);
           const inbound = (snapshot?.edges ?? []).filter((e) => e.target === ext.id);
           const q = groupedSearch.trim().toLowerCase();
           const groupedTargets = (ext.grouped_targets ?? []).filter(
@@ -506,14 +508,38 @@ export function InspectorPanel({
           );
           return (
             <div className="space-y-3">
-              <div className="space-y-2 rounded-xl border border-pink-500/30 bg-pink-500/5 p-3">
-                <div className="flex items-center gap-2 font-semibold text-pink-200">
-                  <ShieldAlert className="h-4 w-4 text-pink-400" />
-                  <span>{ext.is_private ? 'Lokales LAN-Ziel' : 'Externes Internet-Ziel'}</span>
+              <div
+                className={`space-y-2 rounded-xl border p-3 ${
+                  isTailscale
+                    ? 'border-purple-500/30 bg-purple-500/5'
+                    : 'border-pink-500/30 bg-pink-500/5'
+                }`}
+              >
+                <div
+                  className={`flex items-center gap-2 font-semibold ${
+                    isTailscale ? 'text-purple-200' : 'text-pink-200'
+                  }`}
+                >
+                  {isTailscale ? (
+                    <Network className="h-4 w-4 text-purple-400" />
+                  ) : (
+                    <ShieldAlert className="h-4 w-4 text-pink-400" />
+                  )}
+                  <span>
+                    {isTailscale
+                      ? 'Tailscale-Ziel'
+                      : ext.is_private
+                        ? 'Lokales LAN-Ziel'
+                        : 'Externes Internet-Ziel'}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Reverse-DNS Domain</span>
-                  <span className="font-mono-tech text-pink-200">
+                  <span
+                    className={`font-mono-tech ${
+                      isTailscale ? 'text-purple-200' : 'text-pink-200'
+                    }`}
+                  >
                     {ext.hostname || 'Nicht aufgelöst'}
                   </span>
                 </div>
@@ -593,7 +619,11 @@ export function InspectorPanel({
                       <span className="font-mono-tech text-slate-200">
                         {containerNameById.get(e.source) ?? e.source}
                       </span>
-                      <span className="font-mono-tech text-pink-300">
+                      <span
+                        className={`font-mono-tech ${
+                          isTailscale ? 'text-purple-300' : 'text-pink-300'
+                        }`}
+                      >
                         :{e.target_port}/{e.protocol}
                       </span>
                     </button>

@@ -4,6 +4,18 @@ All notable changes to ConTrack will be documented in this file.
 
 ---
 
+## [1.18.0] - 2026-12-19
+
+### Deutsch
+- **Neu:** Eigene Kategorie **`TAILSCALE`** für Ziele im Tailscale-Adressbereich (`100.64.0.0/10` und `fd7a:115c:a1e0::/48`) mit violetter Darstellung (`purple-400`/`#A855F7`), eigenem Badge und Inspector-Label.
+- **Behoben:** Tailscale-IPs zählen nicht mehr als öffentliches Internet und werden bei aktivierter Option **„Internet bündeln“** nicht mehr in den `Internet`-Block zusammengefasst; historische Einträge in `history.py` werden automatisch nachklassifiziert.
+- **Neu:** PWA-Installierbarkeit für die Web-Oberfläche (`manifest.webmanifest`, App-Icons, schlanker Network-First-Service-Worker ohne Caching von `/api/*` und `/ws/*`, iOS-Meta-Tags sowie Button **„App installieren“** in der TopBar).
+
+### English
+- **Added:** Dedicated **`TAILSCALE`** category for targets in Tailscale address ranges (`100.64.0.0/10` and `fd7a:115c:a1e0::/48`) with violet styling (`purple-400`/`#A855F7`), badge, and inspector label.
+- **Fixed:** Tailscale IPs are no longer counted as public internet and remain ungrouped when **“Internet bündeln”** is enabled; historical entries in `history.py` are reclassified automatically.
+- **Added:** PWA installability for the web UI (`manifest.webmanifest`, app icons, lightweight network-first service worker bypassing `/api/*` and `/ws/*`, iOS meta tags, and an **“App installieren”** button in the TopBar).
+
 ## [1.17.2] - 2026-12-18
 
 ### Deutsch

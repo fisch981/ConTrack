@@ -90,7 +90,8 @@ In der oberen Leiste steuerst du Darstellung und Filterung:
 
 ![Ports- und Protokoll-Filter](../screenshots/04-ports-filter.png)
 
-- **`Internet bündeln`:** Fasst viele einzelne externe Internet-IPs zu einem übersichtlichen Sammel-Knoten zusammen.
+- **`Internet bündeln`:** Fasst viele einzelne öffentliche Internet-IPs zu einem übersichtlichen Sammel-Knoten zusammen. Lokale **LAN**-Ziele (Amber) sowie **Tailscale**-Ziele (`100.64.0.0/10` & `fd7a:115c:a1e0::/48`, Violett) bleiben dabei bewusst separat sichtbar.
+- **`App installieren` (PWA):** Bei Auslieferung über HTTPS oder `localhost` erscheint der Button **„App installieren“** in der TopBar (sowie im Browser-Menü / der Adressleiste), um ConTrack als eigenständige Desktop- oder Mobile-Web-App zu installieren. Auf iOS/Safari erfolgt die Installation über *Teilen → Zum Home-Bildschirm*.
 - **Suche:** Filtert live nach Container-Name, Stack, IP-Adresse oder Image.
 - **Pause / Live:** Friert den aktuellen Graphen ein, um Verbindungen in Ruhe zu analysieren.
 - **`Layout`:** Setzt manuell verschobene Knoten wieder auf das automatische Layout zurück.

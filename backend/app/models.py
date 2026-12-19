@@ -72,6 +72,7 @@ class ExternalNode(BaseModel):
     ip: str
     hostname: str | None = None
     is_private: bool = False
+    is_tailscale: bool = False
     ports: list[int] = Field(default_factory=list)
     connection_count: int = 0
     is_active: bool = True

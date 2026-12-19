@@ -239,6 +239,10 @@ async def serve_spa(full_path: str):
         static_root = STATIC_DIR.resolve()
         candidate = (STATIC_DIR / full_path).resolve()
         if full_path and candidate.is_relative_to(static_root) and candidate.is_file():
+            if candidate.suffix == ".webmanifest":
+                return FileResponse(candidate, media_type="application/manifest+json")
+            if candidate.name == "sw.js":
+                return FileResponse(candidate, headers={"Cache-Control": "no-cache"})
             return FileResponse(candidate)
         return FileResponse(index_file)
     return JSONResponse(

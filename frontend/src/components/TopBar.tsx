@@ -4,6 +4,7 @@ import {
   ChevronDown,
   Clock,
   Cpu,
+  Download,
   Filter,
   Globe,
   Layers,
@@ -16,6 +17,7 @@ import {
   SlidersHorizontal,
   Tag,
 } from 'lucide-react';
+import { usePwaInstall } from '../hooks/usePwaInstall';
 import type { ConnectionState } from '../hooks/useTopologySocket';
 import type {
   FilterMode,
@@ -110,6 +112,7 @@ export function TopBar({
   const summary = snapshot?.summary;
   const [portMenuOpen, setPortMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { isInstallable, promptInstall } = usePwaInstall();
   const portMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -587,6 +590,18 @@ export function TopBar({
           <Tag className="h-3.5 w-3.5 text-cyan-400" />
           <span className="hidden md:inline">IP-Namen</span>
         </button>
+
+        {isInstallable && (
+          <button
+            type="button"
+            onClick={() => void promptInstall()}
+            title="ConTrack als Web-App installieren"
+            className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-200 transition-colors hover:border-emerald-400/70 hover:bg-emerald-500/20"
+          >
+            <Download className="h-3.5 w-3.5 text-emerald-400" />
+            <span className="hidden sm:inline">App installieren</span>
+          </button>
+        )}
 
         <button
           type="button"

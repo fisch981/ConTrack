@@ -8,19 +8,42 @@ import type {
 export const INTERNET_NODE_ID = 'ext:internet';
 
 /**
- * Collapses all public internet external nodes (`!is_private`) into a single
- * aggregated "Internet" block while keeping private/LAN external nodes separate.
+ * Returns true if the given IP belongs to Tailscale address space:
+ * - IPv4 CGNAT / Tailscale: 100.64.0.0/10
+ * - IPv6 Tailscale ULA: fd7a:115c:a1e0::/48
+ */
+export function isTailscaleIp(ip: string): boolean {
+  const value = ip.trim().toLowerCase();
+  if (!value) return false;
+  if (value.includes(':')) {
+    return value.startsWith('fd7a:115c:a1e0:');
+  }
+  const parts = value.split('.');
+  if (parts.length !== 4) return false;
+  const nums = parts.map((p) => Number(p));
+  if (nums.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+  return nums[0] === 100 && nums[1] >= 64 && nums[1] <= 127;
+}
+
+export function isTailscaleNode(ext: Pick<ExternalNodeData, 'ip' | 'is_tailscale'>): boolean {
+  return ext.is_tailscale === true || isTailscaleIp(ext.ip);
+}
+
+/**
+ * Collapses all public internet external nodes (`!is_private && !isTailscaleNode`)
+ * into a single aggregated "Internet" block while keeping private/LAN and Tailscale
+ * external nodes separate.
  */
 export function collapseInternetTargets(
   snapshot: TopologySnapshot,
 ): TopologySnapshot {
   const internetExts: ExternalNodeData[] = [];
-  const lanExts: ExternalNodeData[] = [];
+  const separateExts: ExternalNodeData[] = [];
   const internetExtIds = new Set<string>();
 
   for (const ext of snapshot.external_nodes) {
-    if (ext.is_private) {
-      lanExts.push(ext);
+    if (ext.is_private || isTailscaleNode(ext)) {
+      separateExts.push(ext);
     } else {
       internetExts.push(ext);
       internetExtIds.add(ext.id);
@@ -125,7 +148,7 @@ export function collapseInternetTargets(
 
   return {
     ...snapshot,
-    external_nodes: [...lanExts, aggregatedInternetNode],
+    external_nodes: [...separateExts, aggregatedInternetNode],
     edges: [...nonInternetEdges, ...Array.from(aggEdgeMap.values())],
   };
 }
